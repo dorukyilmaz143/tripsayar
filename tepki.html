@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Tepki</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+    background: #f2f2f7;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 20px;
+  }
+  .screen { display: none; width: 100%; max-width: 360px; }
+  .screen.active { display: flex; flex-direction: column; align-items: center; }
+  .card {
+    background: #fff;
+    border-radius: 20px;
+    padding: 36px 28px;
+    width: 100%;
+    box-shadow: 0 2px 16px rgba(0,0,0,0.08);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+  }
+  .app-title {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #8e8e93;
+    margin-bottom: 32px;
+  }
+  .count-label { font-size: 14px; color: #8e8e93; margin-bottom: 8px; }
+  .count-number {
+    font-size: 72px;
+    font-weight: 300;
+    color: #1c1c1e;
+    line-height: 1;
+    margin-bottom: 40px;
+    letter-spacing: -2px;
+  }
+  .btn-primary {
+    width: 100%;
+    padding: 17px;
+    background: #1c1c1e;
+    color: #fff;
+    border: none;
+    border-radius: 14px;
+    font-size: 17px;
+    font-weight: 500;
+    font-family: inherit;
+    cursor: pointer;
+    -webkit-appearance: none;
+    transition: opacity 0.15s;
+  }
+  .btn-primary:active { opacity: 0.75; }
+  .btn-secondary {
+    width: 100%;
+    padding: 17px;
+    background: #f2f2f7;
+    color: #1c1c1e;
+    border: none;
+    border-radius: 14px;
+    font-size: 17px;
+    font-weight: 400;
+    font-family: inherit;
+    cursor: pointer;
+    -webkit-appearance: none;
+    transition: opacity 0.15s;
+    margin-top: 12px;
+  }
+  .btn-secondary:active { opacity: 0.6; }
+  .question-text {
+    font-size: 20px;
+    font-weight: 400;
+    color: #1c1c1e;
+    text-align: center;
+    line-height: 1.45;
+    margin-bottom: 36px;
+  }
+  .divider { width: 40px; height: 1px; background: #e5e5ea; margin: 28px 0; }
+  .duration-input-wrap {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    margin-top: 4px;
+  }
+  .duration-row {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    background: #f2f2f7;
+    border-radius: 14px;
+    overflow: hidden;
+    width: 100%;
+  }
+  .duration-num {
+    flex: 1;
+    border: none;
+    background: transparent;
+    font-size: 28px;
+    font-weight: 300;
+    font-family: inherit;
+    color: #1c1c1e;
+    text-align: center;
+    padding: 18px 8px;
+    outline: none;
+    -webkit-appearance: none;
+    appearance: none;
+    min-width: 0;
+  }
+  .duration-num::placeholder { color: #c7c7cc; }
+  .duration-unit {
+    font-size: 15px;
+    color: #8e8e93;
+    padding-right: 20px;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  .duration-hint {
+    font-size: 13px;
+    color: #c7c7cc;
+  }
+  .timer-ring-wrap {
+    position: relative;
+    width: 160px;
+    height: 160px;
+    margin-bottom: 28px;
+  }
+  .timer-ring-wrap svg { transform: rotate(-90deg); }
+  .ring-bg { fill: none; stroke: #f2f2f7; stroke-width: 6; }
+  .ring-progress { fill: none; stroke: #1c1c1e; stroke-width: 6; stroke-linecap: round; transition: stroke-dashoffset 1s linear; }
+  .timer-text {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 30px;
+    font-weight: 300;
+    color: #1c1c1e;
+    letter-spacing: -0.5px;
+    white-space: nowrap;
+  }
+  .timer-label { font-size: 14px; color: #8e8e93; margin-bottom: 32px; }
+  .back-link {
+    margin-top: 20px;
+    font-size: 14px;
+    color: #8e8e93;
+    cursor: pointer;
+    padding: 8px;
+  }
+  .back-link:active { opacity: 0.5; }
+</style>
+</head>
+<body>
+
+<div id="screen-home" class="screen active">
+  <div class="card">
+    <div class="app-title">Tepki</div>
+    <div class="count-label">Bugünkü toplam</div>
+    <div class="count-number" id="home-count">0</div>
+    <button class="btn-primary" onclick="goToConfirm()">Tepki Ver</button>
+  </div>
+</div>
+
+<div id="screen-confirm" class="screen">
+  <div class="card">
+    <div class="app-title">Tepki</div>
+    <div class="question-text" id="confirm-question">Bugün bunu 1. kez yapacaksın. Emin misin?</div>
+    <button class="btn-primary" onclick="confirmYes()">Evet</button>
+    <button class="btn-secondary" onclick="goToWait()">Biraz Bekle</button>
+  </div>
+</div>
+
+<div id="screen-wait" class="screen">
+  <div class="card">
+    <div class="app-title">Tepki</div>
+    <div class="question-text" style="margin-bottom:24px;">Ne kadar bekleyeyim?</div>
+    <div class="duration-input-wrap">
+      <div class="duration-row">
+        <input class="duration-num" type="number" id="duration-input" inputmode="numeric" pattern="[0-9]*" min="1" max="999" placeholder="0">
+        <span class="duration-unit">dakika</span>
+      </div>
+      <div class="duration-hint">istediğin dakika sayısını yaz</div>
+    </div>
+    <button class="btn-primary" style="margin-top:28px;" onclick="submitDuration()">Başlat</button>
+  </div>
+  <div class="back-link" onclick="goHome()">← Geri</div>
+</div>
+
+<div id="screen-timer" class="screen">
+  <div class="card">
+    <div class="app-title">Tepki</div>
+    <div class="timer-ring-wrap">
+      <svg width="160" height="160" viewBox="0 0 160 160">
+        <circle class="ring-bg" cx="80" cy="80" r="70"/>
+        <circle class="ring-progress" id="ring-progress" cx="80" cy="80" r="70"/>
+      </svg>
+      <div class="timer-text" id="timer-display">--:--</div>
+    </div>
+    <div class="timer-label">kaldı</div>
+    <button class="btn-secondary" onclick="cancelWait()">İptal Et</button>
+  </div>
+</div>
+
+<div id="screen-expired" class="screen">
+  <div class="card">
+    <div class="app-title">Tepki</div>
+    <div class="question-text">Hâlâ yapmak istiyor musun?</div>
+    <button class="btn-primary" onclick="expiredYes()">Evet</button>
+    <button class="btn-secondary" onclick="expiredNo()">Vazgeçtim</button>
+  </div>
+</div>
+
+<script>
+var timerInterval = null;
+var C = 2 * Math.PI * 70;
+
+function todayKey() {
+  var d = new Date();
+  return d.getFullYear() + '-' + (d.getMonth()+1) + '-' + d.getDate();
+}
+
+function getCount() {
+  var stored = localStorage.getItem('tepki_count');
+  if (!stored) return 0;
+  var data = JSON.parse(stored);
+  if (data.date !== todayKey()) return 0;
+  return data.count || 0;
+}
+
+function setCount(n) {
+  localStorage.setItem('tepki_count', JSON.stringify({ date: todayKey(), count: n }));
+}
+
+function getWait() {
+  var stored = localStorage.getItem('tepki_wait');
+  if (!stored) return null;
+  var data = JSON.parse(stored);
+  if (data.date !== todayKey()) {
+    localStorage.removeItem('tepki_wait');
+    return null;
+  }
+  return data;
+}
+
+function setWait(endMs, totalMs) {
+  localStorage.setItem('tepki_wait', JSON.stringify({ date: todayKey(), end: endMs, total: totalMs }));
+}
+
+function clearWait() {
+  localStorage.removeItem('tepki_wait');
+}
+
+function ordinal(n) {
+  return n + '. kez';
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(function(s){ s.classList.remove('active'); });
+  document.getElementById(id).classList.add('active');
+}
+
+function goHome() {
+  if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+  document.getElementById('home-count').textContent = getCount();
+  showScreen('screen-home');
+}
+
+function goToConfirm() {
+  var next = getCount() + 1;
+  document.getElementById('confirm-question').textContent =
+    'Bugün bunu ' + ordinal(next) + ' yapacaksın. Emin misin?';
+  showScreen('screen-confirm');
+}
+
+function confirmYes() {
+  var n = getCount() + 1;
+  setCount(n);
+  clearWait();
+  document.getElementById('home-count').textContent = n;
+  showScreen('screen-home');
+}
+
+function goToWait() {
+  document.getElementById('duration-input').value = '';
+  showScreen('screen-wait');
+  setTimeout(function(){ document.getElementById('duration-input').focus(); }, 100);
+}
+
+function submitDuration() {
+  var val = parseInt(document.getElementById('duration-input').value, 10);
+  if (!val || val < 1) {
+    document.getElementById('duration-input').focus();
+    return;
+  }
+  startWait(val);
+}
+
+function startWait(minutes) {
+  var totalMs = minutes * 60 * 1000;
+  var endMs = Date.now() + totalMs;
+  setWait(endMs, totalMs);
+  launchTimer(endMs, totalMs);
+}
+
+function launchTimer(endMs, totalMs) {
+  showScreen('screen-timer');
+  if (timerInterval) clearInterval(timerInterval);
+  var circumference = C;
+  var ring = document.getElementById('ring-progress');
+  ring.style.strokeDasharray = circumference;
+
+  function tick() {
+    var remaining = endMs - Date.now();
+    if (remaining <= 0) {
+      clearInterval(timerInterval);
+      timerInterval = null;
+      document.getElementById('timer-display').textContent = '0:00';
+      ring.style.strokeDashoffset = circumference;
+      setTimeout(function(){ showScreen('screen-expired'); }, 500);
+      return;
+    }
+    var progress = remaining / totalMs;
+    var offset = circumference * (1 - progress);
+    ring.style.strokeDashoffset = offset;
+    var sec = Math.ceil(remaining / 1000);
+    var h = Math.floor(sec / 3600);
+    var m = Math.floor((sec % 3600) / 60);
+    var s = sec % 60;
+    var label;
+    if (h > 0) {
+      label = h + ':' + (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+    } else {
+      label = m + ':' + (s < 10 ? '0' : '') + s;
+    }
+    document.getElementById('timer-display').textContent = label;
+  }
+
+  tick();
+  timerInterval = setInterval(tick, 1000);
+}
+
+function cancelWait() {
+  clearWait();
+  if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+  goHome();
+}
+
+function expiredYes() {
+  clearWait();
+  var n = getCount() + 1;
+  setCount(n);
+  document.getElementById('home-count').textContent = n;
+  showScreen('screen-home');
+}
+
+function expiredNo() {
+  clearWait();
+  goHome();
+}
+
+function init() {
+  var wait = getWait();
+  if (wait) {
+    var remaining = wait.end - Date.now();
+    if (remaining > 0) {
+      launchTimer(wait.end, wait.total);
+      return;
+    } else {
+      clearWait();
+      document.getElementById('home-count').textContent = getCount();
+      showScreen('screen-expired');
+      return;
+    }
+  }
+  document.getElementById('home-count').textContent = getCount();
+  showScreen('screen-home');
+}
+
+init();
+</script>
+</body>
+</html>
